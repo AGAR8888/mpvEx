@@ -40,36 +40,59 @@ jobs:
         run: ./gradlew assembleStandardPreview
 
       - name: Sign APKs
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          set -e
+          set -euo pipefail
           PREVIEW_DIR="app/build/outputs/apk/standard/preview"
-          
-          echo "${{ secrets.SIGNING_KEYSTORE }}" | base64 -d > release.keystore
-          
+
+          if [[ -n "$SIGNING_KEYSTORE" && -n "$SIGNING_KEY_ALIAS" && -n "$SIGNING_STORE_PASSWORD" && -n "$SIGNING_KEY_PASSWORD" ]]; then
+            printf '%s' "$SIGNING_KEYSTORE" | base64 --decode > release.keystore
+            KEY_ALIAS="$SIGNING_KEY_ALIAS"
+            STORE_PASSWORD="$SIGNING_STORE_PASSWORD"
+            KEY_PASSWORD="$SIGNING_KEY_PASSWORD"
+          else
+            echo "Signing secrets are incomplete; generating a temporary self-signed preview keystore."
+            KEY_ALIAS="mpvex-preview"
+            STORE_PASSWORD="android"
+            KEY_PASSWORD="android"
+            keytool -genkeypair -v \
+              -keystore release.keystore \
+              -alias "$KEY_ALIAS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "$STORE_PASSWORD" \
+              -keypass "$KEY_PASSWORD" \
+              -dname "CN=mpvEx Preview, OU=Build, O=mpvEx, L=Local, ST=Local, C=US"
+          fi
+          trap 'rm -f release.keystore' EXIT
+
           APK_COUNT=$(find "$PREVIEW_DIR" -name "app-standard-*-preview-unsigned.apk" -type f | wc -l)
           if [ "$APK_COUNT" -eq 0 ]; then
             echo "No unsigned preview APK files found"
             ls -lah "$PREVIEW_DIR"
-            rm release.keystore
             exit 1
           fi
           
-          find "$PREVIEW_DIR" -name "app-standard-*-preview-unsigned.apk" -type f | while read -r apk; do
+          while IFS= read -r -d '' apk; do
             signed_apk="${apk/-unsigned/}"
           
             $ANDROID_HOME/build-tools/34.0.0/apksigner sign \
               --ks release.keystore \
-              --ks-key-alias "${{ secrets.SIGNING_KEY_ALIAS }}" \
-              --ks-pass "pass:${{ secrets.SIGNING_STORE_PASSWORD }}" \
-              --key-pass "pass:${{ secrets.KEY_PASSWORD }}" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass "pass:$STORE_PASSWORD" \
+              --key-pass "pass:$KEY_PASSWORD" \
               --out "$signed_apk" \
               "$apk"
           
             $ANDROID_HOME/build-tools/34.0.0/apksigner verify "$signed_apk"
             rm "$apk"
-          done
+          done < <(find "$PREVIEW_DIR" -name "app-standard-*-preview-unsigned.apk" -type f -print0)
           
-          rm release.keystore
           ls -lh "$PREVIEW_DIR"/app-standard-*-preview.apk
 
       - name: Copy build artifacts
@@ -83,18 +106,24 @@ jobs:
 
           declare -a apks=("universal" "arm64-v8a" "armeabi-v7a" "x86" "x86_64")
           mkdir -p output
-          # Initialize empty array for file sizes
-          declare -a file_sizes=()
           
           for arch in "${apks[@]}"; do
             src="app/build/outputs/apk/standard/preview/app-standard-${arch}-preview.apk"
             dest="output/mpvEx-preview-r${commit_count}-${arch}.apk"
+            if [ ! -f "$src" ]; then
+              continue
+            fi
             cp "$src" "$dest"
           
             # Get file size in human-readable format
             size=$(du -h "$dest" | cut -f1)
             echo "${arch}_size=$size" >> $GITHUB_OUTPUT
           done
+
+          if [ -z "$(find output -maxdepth 1 -name '*.apk' -print -quit)" ]; then
+            echo "No signed preview APKs were copied to output."
+            exit 1
+          fi
 
       - name: Upload all artifacts
         uses: actions/upload-artifact@v4
@@ -116,7 +145,8 @@ jobs:
         run: |
           commit_count=${{ needs.build.outputs.commit_count }}
           build_time="${{ needs.build.outputs.build_time }}"
-          echo "<!DOCTYPE html>
+          cat > ./public/index.html <<HTML
+          <!DOCTYPE html>
           <html lang='en'>
           <head>
             <meta charset='UTF-8'>
@@ -136,15 +166,23 @@ jobs:
             <p>Build time: ${build_time}</p>
             <p>Download the latest signed APKs:</p>
             <ul>
-              <li><a href='mpvEx-preview-r${commit_count}-universal.apk'>Universal (${{ needs.build.outputs.universal_size }})</a></li>
-              <li><a href='mpvEx-preview-r${commit_count}-arm64-v8a.apk'>arm64-v8a (${{ needs.build.outputs.arm64-v8a_size }})</a></li>
-              <li><a href='mpvEx-preview-r${commit_count}-armeabi-v7a.apk'>armeabi-v7a (${{ needs.build.outputs.armeabi-v7a_size }})</a></li>
-              <li><a href='mpvEx-preview-r${commit_count}-x86.apk'>x86 (${{ needs.build.outputs.x86_size }})</a></li>
-              <li><a href='mpvEx-preview-r${commit_count}-x86_64.apk'>x86_64 (${{ needs.build.outputs.x86_64_size }})</a></li>
+          HTML
+
+          for apk in ./public/mpvEx-preview-r"${commit_count}"-*.apk; do
+            [ -f "$apk" ] || continue
+            filename=$(basename "$apk")
+            architecture="${filename#mpvEx-preview-r${commit_count}-}"
+            architecture="${architecture%.apk}"
+            size=$(du -h "$apk" | cut -f1)
+            printf "      <li><a href='%s'>%s (%s)</a></li>\n" "$filename" "$architecture" "$size" >> ./public/index.html
+          done
+
+          cat >> ./public/index.html <<HTML
             </ul>
             <p class='note'>Built automatically from the <code>dev</code> branch.</p>
           </body>
-          </html>" > ./public/index.html
+          </html>
+          HTML
           cp docs/privacy-policy.html ./public/privacy-policy.html 2>/dev/null || true
 
       - name: Upload to GitHub Pages
