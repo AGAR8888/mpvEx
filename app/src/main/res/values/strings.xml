@@ -451,7 +451,6 @@
   <string name="ignore">Ignore</string>
   <string name="check_for_updates_now">Check for updates now</string>
   <string name="loading_detailed_information">Loading detailed information…</string>
-  <string name="stream_url">Stream URL</string>
   <string name="export_complete">Export complete</string>
   <string name="import_complete">Import complete</string>
   <string name="auto_picture_in_picture">Auto picture-in-picture</string>
@@ -463,13 +462,9 @@
   <string name="create_playlist">Create playlist</string>
   <string name="add_connection">Add connection</string>
   <string name="playlist_name">Playlist name</string>
-  <string name="playlist_url">Playlist URL</string>
-  <string name="enter_url">Enter URL</string>
   <string name="new_name">New name</string>
   <string name="folder_name">Folder name</string>
-  <string name="video_url">Video URL</string>
   <string name="choose_local_m3u_file">Choose local M3U file</string>
-  <string name="add_from_url">Add from URL</string>
   <string name="home">Home</string>
   <string name="recents">Recents</string>
   <string name="playlists">Playlists</string>
@@ -495,14 +490,9 @@
   <string name="hello_world">Hello world</string>
   <!-- M3U Playlist Strings -->
   <string name="playlist_add_m3u_title">Add M3U Playlist</string>
-  <string name="playlist_add_m3u_description">Enter the URL of an M3U playlist file</string>
-  <string name="playlist_url_label">Playlist URL</string>
-  <string name="playlist_url_placeholder">https://example.com/playlist.m3u</string>
-  <string name="playlist_url_hint">Supports .m3u and .m3u8 formats</string>
   <string name="playlist_add_success">M3U playlist added successfully</string>
   <string name="playlist_add_error">Failed to add M3U playlist: %s</string>
   <string name="playlist_create_empty">Create empty playlist</string>
-  <string name="playlist_add_from_url">Add from M3U/M3U8 URL</string>
   <string name="playlist_refresh_m3u">Refresh M3U playlist</string>
   <string name="playlist_refresh_success">Playlist refreshed successfully</string>
   <string name="playlist_refresh_error">Failed to refresh playlist: %s</string>

@@ -497,16 +497,6 @@ val DatabaseModule =
     // MediaFileRepository is a singleton object - no DI needed
 
     single {
-      get<MpvExDatabase>().networkConnectionDao()
-    }
-
-    single {
-      app.marlboroadvance.mpvex.repository.NetworkRepository(
-        dao = get(),
-      )
-    }
-
-    single {
       PlaylistRepository(
         playlistDao = get<MpvExDatabase>().playlistDao(),
       )

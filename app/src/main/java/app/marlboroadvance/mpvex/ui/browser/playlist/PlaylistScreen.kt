@@ -280,7 +280,7 @@ object PlaylistScreen : Screen {
               EmptyState(
                 icon = Icons.AutoMirrored.Outlined.PlaylistAdd,
                 title = "No playlists yet",
-                message = "Create a playlist or add one from an m3u URL",
+                message = "Create a playlist or import a local M3U file",
               )
             }
           }

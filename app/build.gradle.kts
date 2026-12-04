@@ -20,6 +20,7 @@ android {
     targetSdk = 36
     versionCode = 131
     versionName = "1.3.1"
+    resourceConfigurations += listOf("en")
 
     vectorDrawables {
       useSupportLibrary = true
@@ -81,6 +82,7 @@ android {
         "proguard-rules.pro"
       )
       ndk {
+        abiFilters += "arm64-v8a"
         debugSymbolLevel = "none"
       }
     }
@@ -90,6 +92,9 @@ android {
       signingConfig = null
       applicationIdSuffix = ".preview"
       versionNameSuffix = "-${getCommitCount()}"
+      ndk {
+        abiFilters += "arm64-v8a"
+      }
     }
 
     named("debug") {
@@ -213,13 +218,6 @@ dependencies {
   implementation(libs.mediainfo.lib)
   implementation(libs.mpv.android)
 
-  // Network protocol libraries
-  implementation(libs.smbj)
-  implementation(libs.commons.net)
-  implementation(libs.sardine.android) {
-    exclude(group = "xpp3", module = "xpp3")
-  }
-  implementation(libs.nanohttpd)
   implementation(libs.lazycolumnscrollbar)
   implementation(libs.reorderable)
 }

@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -140,19 +139,19 @@ fun PlaylistActionSheet(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Icon(
-            imageVector = Icons.Filled.Link,
+            imageVector = Icons.Filled.FolderOpen,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp),
           )
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              text = "Add M3U Playlist from URL",
+              text = "Import Local M3U Playlist",
               style = MaterialTheme.typography.bodyLarge,
               fontWeight = FontWeight.Medium,
             )
             Text(
-              text = "Import a playlist from a web URL",
+              text = "Import a playlist file from local storage",
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -237,7 +236,6 @@ fun PlaylistActionSheet(
 
   // M3U Playlist Dialog
   if (showM3UDialog) {
-    var playlistUrl by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
@@ -285,31 +283,6 @@ fun PlaylistActionSheet(
           )
 
           Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-              value = playlistUrl,
-              onValueChange = { playlistUrl = it },
-              label = { Text("Playlist URL") },
-              singleLine = false,
-              maxLines = 3,
-              modifier = Modifier.fillMaxWidth(),
-              enabled = !isLoading
-            )
-
-            // OR divider
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-              androidx.compose.material3.HorizontalDivider(modifier = Modifier.weight(1f))
-              Text(
-                text = "OR",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-              )
-              androidx.compose.material3.HorizontalDivider(modifier = Modifier.weight(1f))
-            }
-
             // Local file picker button
             OutlinedButton(
               onClick = {
@@ -349,36 +322,6 @@ fun PlaylistActionSheet(
               shape = MaterialTheme.shapes.extraLarge,
             ) {
               Text("Cancel")
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Button(
-              onClick = {
-                if (playlistUrl.isNotBlank()) {
-                  isLoading = true
-                  coroutineScope.launch {
-                    val result = repository.createM3UPlaylist(playlistUrl.trim())
-                    result.onSuccess {
-                      android.widget.Toast.makeText(
-                        context,
-                        "M3U Playlist added successfully",
-                        android.widget.Toast.LENGTH_SHORT
-                      ).show()
-                    }.onFailure { error ->
-                      android.widget.Toast.makeText(
-                        context,
-                        "Failed to add M3U playlist: ${error.message}",
-                        android.widget.Toast.LENGTH_LONG
-                      ).show()
-                    }
-                    isLoading = false
-                    showM3UDialog = false
-                  }
-                }
-              },
-              enabled = playlistUrl.isNotBlank() && !isLoading,
-              shape = MaterialTheme.shapes.extraLarge,
-            ) {
-              Text("Add from URL")
             }
           }
         }
